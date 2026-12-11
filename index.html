@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>实验室智能排课系统 · 实验结果档案</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e5eaf1;--blue:#2457c5;--red:#bd3d3d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Microsoft YaHei",system-ui,sans-serif}
+header{background:linear-gradient(120deg,#142b55,#2457a6);color:white;padding:34px max(20px,calc((100% - 1180px)/2))}header h1{margin:0 0 8px;font-size:28px}header p{margin:0;color:#dce7ff}
+main{max-width:1180px;margin:24px auto;padding:0 18px}.panel,.run{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #1b31500a}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:12px}label{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}select,input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
+.summary{display:flex;gap:14px;flex-wrap:wrap}.stat{flex:1;min-width:130px;background:#f7f9fd;border-radius:10px;padding:12px}.stat b{display:block;font-size:23px}.muted{color:var(--muted)}.tag{display:inline-block;padding:2px 9px;border-radius:20px;background:#eef3ff;color:#244fa5;font-size:12px;margin-right:5px}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(110px,1fr));gap:8px;margin:14px 0}.metric{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:9px}.metric span{display:block;color:var(--muted);font-size:12px}.metric b{font-size:17px}
+details{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}summary{cursor:pointer;color:var(--blue);font-weight:600}.table-wrap{overflow:auto;margin-top:10px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}th{background:#f4f7fb}
+button{border:0;background:var(--blue);color:white;border-radius:8px;padding:9px 14px;cursor:pointer}.empty{padding:28px;text-align:center;color:var(--muted)}
+@media(max-width:760px){.filters{grid-template-columns:1fr 1fr}.metrics{grid-template-columns:repeat(2,1fr)}header h1{font-size:23px}}
+</style></head><body>
+<header><h1>实验室智能排课系统 · 实验结果档案</h1><p>自动归档 FCFS 与优先级算法实验，支持班级规模、冲突等级筛选及详细课表追溯。</p></header>
+<main>
+<section class="panel"><div class="summary">
+<div class="stat"><span class="muted">实验总次数</span><b id="total">—</b></div><div class="stat"><span class="muted">覆盖班级规模</span><b id="sizes">—</b></div><div class="stat"><span class="muted">冲突等级</span><b id="levels">—</b></div><div class="stat"><span class="muted">最近更新</span><b id="updated" style="font-size:15px">—</b></div>
+</div></section>
+<section class="panel"><h2 style="margin:0 0 12px">筛选实验记录</h2><div class="filters">
+<div><label for="size">班级规模</label><select id="size"><option value="">全部规模</option><option>10</option><option>20</option><option>50</option></select></div>
+<div><label for="conflict">冲突等级</label><select id="conflict"><option value="">全部等级</option><option value="low">低冲突</option><option value="medium">中冲突</option><option value="high">高冲突</option></select></div>
+<div><label for="algorithm">排课算法</label><select id="algorithm"><option value="">全部算法</option><option value="fcfs">FCFS先到先服务</option><option value="priority">优先级算法</option></select></div>
+<div><label for="keyword">关键词</label><input id="keyword" placeholder="输入实验编号或时间"></div>
+</div></section><div id="records"><div class="empty">正在读取实验数据……</div></div></main>
+<script>
+let allRecords=[];const $=id=>document.getElementById(id);const pct=v=>(Number(v||0)*100).toFixed(2)+'%';const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){const size=$('size').value,conflict=$('conflict').value,algorithm=$('algorithm').value,keyword=$('keyword').value.trim().toLowerCase();const rows=allRecords.filter(r=>(!size||String(r.class_count)===size)&&(!conflict||r.conflict===conflict)&&(!algorithm||r.algorithm===algorithm)&&(!keyword||(r.id+' '+r.created_at_local).toLowerCase().includes(keyword)));
+$('records').innerHTML=rows.length?rows.map(r=>`<article class="run"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>${esc(r.algorithm_label)} · ${r.class_count}个班级 · ${esc(r.conflict_label)}</h3><div class="muted">${esc(r.created_at_local)}　实验编号：${esc(r.id)}</div></div><div><span class="tag">${r.scheduled_count}/${r.request_count} 成功安排</span><span class="tag">${r.failure_count} 条未安排</span></div></div>
+<div class="metrics"><div class="metric"><span>申请满足率</span><b>${pct(r.metrics?.申请满足率)}</b></div><div class="metric"><span>班级完成率</span><b>${pct(r.metrics?.班级完成率)}</b></div><div class="metric"><span>教师期望时段达成率</span><b>${pct(r.metrics?.教师期望时段达成率)}</b></div><div class="metric"><span>实验室座位利用率</span><b>${pct(r.metrics?.实验室座位利用率)}</b></div><div class="metric"><span>运行时间</span><b>${Number(r.elapsed_seconds||0).toFixed(6)}秒</b></div></div>
+<details><summary>查看完整实验明细（课表、未安排申请、冲突检测）</summary><p class="muted">实验室 ${r.lab_count} 间 · 教师 ${r.teacher_count} 位 · 申请 ${r.request_count} 条 · 冲突检测发现 ${r.conflict_check_count} 项</p>
+<h4>完整排课表</h4><div class="table-wrap"><table><thead><tr><th>申请</th><th>班级</th><th>人数</th><th>教师</th><th>实验室</th><th>时段</th></tr></thead><tbody>${(r.schedule||[]).map(x=>`<tr><td>${esc(x.request_id)}</td><td>${esc(x.class_id)}</td><td>${esc(x.class_size)}</td><td>${esc(x.teacher_name)}</td><td>${esc(x.lab_name)}（${esc(x.lab_capacity)}座）</td><td>${esc(x.time)}</td></tr>`).join('')}</tbody></table></div>
+<h4>未安排申请</h4>${(r.failures||[]).length?`<div class="table-wrap"><table><thead><tr><th>申请</th><th>班级</th><th>教师</th><th>实验序号</th><th>失败原因</th></tr></thead><tbody>${r.failures.map(x=>`<tr><td>${esc(x.request_id)}</td><td>${esc(x.class_id)}</td><td>${esc(x.teacher_id)}</td><td>${esc(x.session_no)}</td><td>${esc(x.reason)}</td></tr>`).join('')}</tbody></table></div>`:'<p>本次实验所有申请均已安排。</p>'}
+<h4>冲突检测</h4>${(r.conflict_checks||[]).length?`<ul>${r.conflict_checks.map(x=>`<li>${esc(x.request_id)}：${esc(x.reason)}</li>`).join('')}</ul>`:'<p>未发现排课资源冲突。</p>'}
+<p><button onclick="downloadRecord('${esc(r.id)}')">下载本次实验 JSON</button></p></details></article>`).join(''):'<div class="panel empty">没有符合条件的实验记录。请先在控制台运行排课并发布结果。</div>';}
+function downloadRecord(id){const r=allRecords.find(x=>x.id===id);if(!r)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download='experiment-'+id+'.json';a.click();URL.revokeObjectURL(a.href)}
+['size','conflict','algorithm','keyword'].forEach(id=>$(id).addEventListener('input',render));
+fetch('data/experiments.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('暂无在线实验数据');return r.json()}).then(data=>{allRecords=Array.isArray(data)?data:[];$('total').textContent=allRecords.length;$('sizes').textContent=[...new Set(allRecords.map(x=>x.class_count))].sort((a,b)=>a-b).join(' / ')||'—';$('levels').textContent=[...new Set(allRecords.map(x=>x.conflict_label))].join(' / ')||'—';$('updated').textContent=allRecords[0]?.created_at_local||'暂无数据';render()}).catch(err=>{$('records').innerHTML='<div class="panel empty">'+esc(err.message)+'。首次实验发布完成后即可显示。</div>';$('total').textContent='0';});
+</script></body></html>
